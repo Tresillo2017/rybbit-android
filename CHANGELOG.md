@@ -6,19 +6,23 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+If you have 0.2.1 or older, download and install this release by hand once. Later releases can be installed
+from inside the app.
+
 ### Added
 
 - In-app updates: release builds check GitHub once a day (Settings → About to check now or turn it off), then
-  download, verify and install the new APK.
+  offer the new version in a card that expands from the bottom, and download, verify and install it.
+- The site list shows each site's visitors and trend for the last seven days.
 
 ### Changed
 
-- All dependencies updated; building needs Android platform 37.2.
 - New layout: a frosted header holds the site, live visitors, date range and filters, and a floating dock
   replaces the bottom bar. Both blur what scrolls beneath them on Android 12 and newer.
-- The site list shows each site's visitors and trend for the last seven days.
-- Updates are offered in a card that expands from the bottom of the screen.
-- Uses Compose UI 1.14.0-alpha03, the first version with a backdrop blur.
+- All dependencies updated; building needs Android platform 37.2. Compose is on 1.14.0-alpha03, the first
+  version with a backdrop blur.
 
 ## [0.2.1] - 2026-11-16
 
@@ -64,6 +68,7 @@ First public pre-release.
 - Detection of features a self-hosted server doesn't offer, which are hidden instead of erroring.
 - Redirect handling: same-host http→https and sub-path redirects are adopted; other redirects are refused.
 
+[0.3.0]: https://github.com/Tresillo2017/rybbit-android/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Tresillo2017/rybbit-android/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Tresillo2017/rybbit-android/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Tresillo2017/rybbit-android/releases/tag/v0.1.0
