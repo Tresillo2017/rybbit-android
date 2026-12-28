@@ -17,4 +17,12 @@
             <certificates src="system" />
         </trust-anchors>
     </domain-config>
+    <!-- Update checks and APK downloads: HTTPS with the system trust store only. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>

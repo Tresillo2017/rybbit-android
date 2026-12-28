@@ -16,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.animation.doOnEnd
@@ -31,6 +32,7 @@ import app.rybbitclient.core.ui.theme.LocalSmoothCharts
 import app.rybbitclient.feature.overview.rangeForPreset
 import app.rybbitclient.core.ui.theme.RybbitTheme
 import app.rybbitclient.di.LocalAppContainer
+import app.rybbitclient.feature.update.UpdateDialog
 import app.rybbitclient.navigation.AppNavHost
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -77,6 +79,8 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         AppNavHost()
+                        UpdateDialog(container.appUpdater)
+                        LaunchedEffect(Unit) { container.appUpdater.checkIfDue() }
                     }
                 }
             }

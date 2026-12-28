@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -25,10 +25,10 @@ jobs:
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+          "$SDKM" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # Releases must be signed with the project's fixed key, otherwise installs cannot be updated in place.
       # Refuse to publish a debug-signed APK if the secrets are missing.
@@ -42,6 +42,10 @@ jobs:
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/rybbit-release.jks"
           echo "RYBBIT_KEYSTORE=$RUNNER_TEMP/rybbit-release.jks" >> "$GITHUB_ENV"
+
+      # The in-app updater compares the tag with versionName; a mismatch would offer the same update forever.
+      - name: Check the tag matches versionName
+        run: grep -q "versionName = \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts
 
       - name: Test and build
         env:
@@ -63,7 +67,7 @@ jobs:
         run: cp app/build/outputs/apk/release/app-release.apk "rybbit-android-${GITHUB_REF_NAME}.apk"
 
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: rybbit-android-${{ github.ref_name }}.apk
           generate_release_notes: true

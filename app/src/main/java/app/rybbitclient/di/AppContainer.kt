@@ -17,6 +17,12 @@ import app.rybbitclient.core.storage.KeystoreSecretCipher
 import app.rybbitclient.core.storage.KeystoreSecretStore
 import app.rybbitclient.core.storage.rybbitPreferencesStore
 import app.rybbitclient.core.storage.rybbitSecretsStore
+import app.rybbitclient.core.update.AppUpdater
+import app.rybbitclient.core.update.PackageApkInstaller
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Manual dependency graph (no Hilt, no KSP). Built once in [app.rybbitclient.RybbitApp] and shared
@@ -49,6 +55,17 @@ class AppContainer(context: Context) {
 
     /** Date range + filters shared across all tabs of the site being viewed. */
     val siteQueryState: SiteQueryState = SiteQueryState()
+
+    val appUpdater: AppUpdater = AppUpdater(
+        // No credential, so it follows GitHub's redirect to the asset host and never sends a Rybbit secret.
+        client = httpClientFactory.create(),
+        preferences = appPreferences,
+        installer = PackageApkInstaller(context.applicationContext),
+        currentVersion = BuildConfig.VERSION_NAME,
+        downloadDir = File(context.applicationContext.cacheDir, "updates"),
+        enabled = !BuildConfig.DEBUG,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    )
 
     /**
      * Removes an instance everywhere it is held: the credential and metadata (via the repository),
