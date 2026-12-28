@@ -44,7 +44,6 @@ data class OverviewUiState(
     val kpis: Section<KpiData> = Section.Loading,
     val trend: Section<TrendData> = Section.Loading,
     val selectedKpi: KpiMetric = KpiMetric.Visitors,
-    val live: Section<Int> = Section.Loading,
     /** Selected tab index per breakdown card, keyed by [BreakdownCardSpec.id]. */
     val selectedTabs: Map<String, Int> = emptyMap(),
     /** Loaded tab data keyed by metric parameter. A missing key means the tab is still loading. */

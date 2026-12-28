@@ -113,7 +113,7 @@ fun DateRangeBar(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateRangePickerDialog(
+internal fun DateRangePickerDialog(
     initialStartMillis: Long?,
     initialEndMillis: Long?,
     onDismiss: () -> Unit,

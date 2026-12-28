@@ -1,6 +1,5 @@
 package app.rybbitclient.feature.more
 
-import app.rybbitclient.core.ui.components.hapticClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
-import app.rybbitclient.core.ui.components.ExpressiveRefreshBox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,7 +26,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.rybbitclient.core.ui.components.ErrorView
+import app.rybbitclient.core.ui.components.ExpressiveRefreshBox
 import app.rybbitclient.core.ui.components.LoadingView
+import app.rybbitclient.core.ui.components.hapticClickable
+import app.rybbitclient.core.ui.glass.LocalChromePadding
 import app.rybbitclient.core.ui.haptics.rememberHaptics
 import app.rybbitclient.core.ui.theme.Spacing
 import app.rybbitclient.di.LocalAppContainer
@@ -60,14 +61,16 @@ fun MoreScreen(
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val chrome = LocalChromePadding.current
+    val statusModifier = Modifier.fillMaxSize().padding(chrome)
     when (val current = state) {
-        MoreUiState.Loading -> LoadingView(modifier = Modifier.fillMaxSize())
+        MoreUiState.Loading -> LoadingView(modifier = statusModifier)
         is MoreUiState.Error -> {
             val copy = current.error.toErrorCopy()
             ErrorView(
                 title = copy.title,
                 message = copy.message,
-                modifier = Modifier.fillMaxSize(),
+                modifier = statusModifier,
                 onRetry = viewModel::refresh,
             )
         }
@@ -87,7 +90,10 @@ fun MoreScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 LazyColumn(
-                    contentPadding = PaddingValues(vertical = Spacing.sm),
+                    contentPadding = PaddingValues(
+                        top = chrome.calculateTopPadding() + Spacing.md,
+                        bottom = chrome.calculateBottomPadding() + Spacing.sm,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 ) {
                     itemsIndexed(links, key = { _, link -> link.label }) { index, link ->

@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
@@ -21,6 +23,9 @@ import app.rybbitclient.core.storage.InMemoryKeyValueStore
 import app.rybbitclient.core.storage.InMemorySecretStore
 import app.rybbitclient.core.storage.InstanceRepository
 import app.rybbitclient.core.ui.theme.RybbitTheme
+import app.rybbitclient.core.update.AppUpdate
+import app.rybbitclient.core.update.GitHubAsset
+import app.rybbitclient.core.update.UpdateState
 import app.rybbitclient.di.AppContainer
 import app.rybbitclient.di.LocalAppContainer
 import app.rybbitclient.feature.errors.ErrorDetailScreen
@@ -43,17 +48,23 @@ import app.rybbitclient.feature.overview.OverviewScreen
 import app.rybbitclient.feature.overview.OverviewViewModel
 import app.rybbitclient.feature.retention.RetentionScreen
 import app.rybbitclient.feature.retention.RetentionViewModel
-import app.rybbitclient.feature.settings.SettingsScreen
-import app.rybbitclient.feature.settings.SettingsViewModel
 import app.rybbitclient.feature.sessions.SessionDetailScreen
 import app.rybbitclient.feature.sessions.SessionDetailViewModel
 import app.rybbitclient.feature.sessions.SessionsScreen
 import app.rybbitclient.feature.sessions.SessionsViewModel
+import app.rybbitclient.feature.settings.SettingsScreen
+import app.rybbitclient.feature.settings.SettingsViewModel
 import app.rybbitclient.feature.sites.SitesScreen
 import app.rybbitclient.feature.sites.SitesViewModel
+import app.rybbitclient.feature.update.UpdateCardHost
 import app.rybbitclient.feature.users.UsersScreen
 import app.rybbitclient.feature.users.UsersViewModel
+import app.rybbitclient.navigation.SiteChrome
+import app.rybbitclient.navigation.SiteTab
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.time.LocalDate
+import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -64,9 +75,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalDate
-import java.util.Locale
-import java.util.TimeZone
 
 /**
  * Renders the real Compose screens on the JVM (Robolectric native graphics) and records them as PNGs
@@ -155,7 +163,7 @@ class ScreenshotTest {
         preseed(key = "sessions-$SITE_ID") {
             SessionsViewModel(SITE_ID, repository, container.siteQueryState.query)
         }
-        capture("06-sessions") { SessionsScreen(siteId = SITE_ID, onOpenSession = {}) }
+        capture("06-sessions") { inSite(SiteTab.Sessions) { SessionsScreen(siteId = SITE_ID, onOpenSession = {}) } }
     }
 
     @Test
@@ -171,7 +179,7 @@ class ScreenshotTest {
     @Test
     fun events() {
         preseed(key = "events-$SITE_ID") { EventsViewModel(SITE_ID, repository, container.siteQueryState) }
-        capture("08-events") { EventsScreen(siteId = SITE_ID, onOpenEvent = {}) }
+        capture("08-events") { inSite(SiteTab.Events) { EventsScreen(siteId = SITE_ID, onOpenEvent = {}) } }
     }
 
     @Test
@@ -179,14 +187,14 @@ class ScreenshotTest {
         preseed(key = "users-$SITE_ID") {
             UsersViewModel(SITE_ID, repository, container.siteQueryState.query)
         }
-        capture("09-users") { UsersScreen(siteId = SITE_ID, onOpenUser = {}) }
+        capture("09-users") { inSite(SiteTab.Users) { UsersScreen(siteId = SITE_ID, onOpenUser = {}) } }
     }
 
     @Test
     fun moreMenu() {
         preseed(key = "more-$SITE_ID") { MoreViewModel(SITE_ID, repository, instances) }
         capture("10-more") {
-            MoreScreen(
+            inSite(SiteTab.More) { MoreScreen(
                 siteId = SITE_ID,
                 onOpenGoals = {},
                 onOpenFunnels = {},
@@ -194,7 +202,7 @@ class ScreenshotTest {
                 onOpenRetention = {},
                 onOpenRealtime = {},
                 onOpenWebVitals = {},
-            )
+            ) }
         }
     }
 
@@ -251,11 +259,48 @@ class ScreenshotTest {
         }
     }
 
+    @Test
+    fun updateCard() {
+        preseed(key = "overview-$SITE_ID") {
+            OverviewViewModel(SITE_ID, repository, container.siteQueryState)
+        }
+        val update = AppUpdate(
+            version = "0.3.0",
+            notes = "- Floating, frosted header and dock\n- Update the app from inside the app",
+            apk = GitHubAsset(name = "rybbit.apk", url = "https://example.com/rybbit.apk"),
+        )
+        capture("17-update-card") {
+            UpdateCardHost(state = UpdateState.Available(update), onDownload = {}, onInstall = {}, onDismiss = {}) {
+                inSite(SiteTab.Overview) { OverviewScreen(siteId = SITE_ID) }
+            }
+        }
+    }
+
     private fun overview(name: String, darkTheme: Boolean) {
         preseed(key = "overview-$SITE_ID") {
             OverviewViewModel(SITE_ID, repository, container.siteQueryState)
         }
-        capture(name, darkTheme = darkTheme) { OverviewScreen(siteId = SITE_ID, onOpenRealtime = {}) }
+        capture(name, darkTheme = darkTheme) { inSite(SiteTab.Overview) { OverviewScreen(siteId = SITE_ID) } }
+    }
+
+    /** A tab screen inside the real site header and dock, which the app wires to live data. */
+    @Composable
+    private fun inSite(tab: SiteTab, content: @Composable () -> Unit) {
+        val query by container.siteQueryState.query.collectAsState()
+        SiteChrome(
+            siteName = "Demo Site",
+            selected = tab,
+            liveCount = 16,
+            query = query,
+            onTabClick = {},
+            onRangeSelected = {},
+            onRemoveFilter = {},
+            onClearFilters = {},
+            onSwitchSite = {},
+            onOpenSettings = {},
+            onOpenRealtime = {},
+            content = content,
+        )
     }
 
     /**

@@ -1,51 +1,59 @@
 package app.rybbitclient.feature.sites
 
-import app.rybbitclient.core.ui.components.hapticClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.TopAppBarScrollBehavior
-import app.rybbitclient.core.ui.components.ExpressiveRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import app.rybbitclient.core.ui.haptics.rememberHaptics
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import app.rybbitclient.core.ui.components.rememberCollapsingBarBehavior
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.rybbitclient.core.network.Unauthorized
 import app.rybbitclient.core.ui.components.EmptyView
 import app.rybbitclient.core.ui.components.ErrorView
+import app.rybbitclient.core.ui.components.ExpressiveRefreshBox
 import app.rybbitclient.core.ui.components.LiveBadge
 import app.rybbitclient.core.ui.components.LoadingView
+import app.rybbitclient.core.ui.components.Sparkline
+import app.rybbitclient.core.ui.format.formatFullNumber
+import app.rybbitclient.core.ui.glass.LocalChromePadding
+import app.rybbitclient.core.ui.glass.glass
+import app.rybbitclient.core.ui.haptics.rememberHaptics
 import app.rybbitclient.core.ui.theme.Spacing
+import app.rybbitclient.core.ui.theme.metricValue
 import app.rybbitclient.di.LocalAppContainer
 import app.rybbitclient.feature.common.toErrorCopy
 
@@ -76,12 +84,9 @@ fun SitesScreen(
         viewModel.autoOpenSite.collect { site -> currentOnSiteSelected(site.analyticsId, site.name) }
     }
 
-    val scrollBehavior = rememberCollapsingBarBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            SitesTopBar(
-                scrollBehavior = scrollBehavior,
+            SitesHeader(
                 switcher = switcher,
                 onSelectInstance = viewModel::selectInstance,
                 onAddInstance = onAddInstance,
@@ -89,17 +94,19 @@ fun SitesScreen(
             )
         },
     ) { padding ->
-        SitesBody(
-            state = state,
-            modifier = Modifier.fillMaxSize().padding(padding),
-            onQueryChanged = viewModel::onQueryChanged,
-            onRefresh = viewModel::refresh,
-            onSiteTapped = { site ->
-                viewModel.onSiteTapped(site)
-                onSiteSelected(site.analyticsId, site.name)
-            },
-            onOpenSettings = onOpenSettings,
-        )
+        CompositionLocalProvider(LocalChromePadding provides padding) {
+            SitesBody(
+                state = state,
+                modifier = Modifier.fillMaxSize(),
+                onQueryChanged = viewModel::onQueryChanged,
+                onRefresh = viewModel::refresh,
+                onSiteTapped = { site ->
+                    viewModel.onSiteTapped(site)
+                    onSiteSelected(site.analyticsId, site.name)
+                },
+                onOpenSettings = onOpenSettings,
+            )
+        }
     }
 }
 
@@ -112,9 +119,10 @@ private fun SitesBody(
     onSiteTapped: (SiteItem) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    val statusModifier = modifier.padding(LocalChromePadding.current)
     when (state) {
-        SitesUiState.Loading -> LoadingView(modifier = modifier)
-        is SitesUiState.Error -> SitesError(state, modifier, onRetry = onRefresh, onOpenSettings = onOpenSettings)
+        SitesUiState.Loading -> LoadingView(modifier = statusModifier)
+        is SitesUiState.Error -> SitesError(state, statusModifier, onRetry = onRefresh, onOpenSettings = onOpenSettings)
         is SitesUiState.Content -> SitesContent(state, modifier, onQueryChanged, onRefresh, onSiteTapped)
     }
 }
@@ -152,8 +160,11 @@ private fun SitesContent(
         modifier = modifier,
     ) {
         LazyColumn(
-            contentPadding = PaddingValues(bottom = Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            contentPadding = PaddingValues(
+                top = LocalChromePadding.current.calculateTopPadding() + Spacing.sm,
+                bottom = LocalChromePadding.current.calculateBottomPadding() + Spacing.lg,
+            ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             if (state.showSearch) {
                 item(key = "search") {
@@ -179,13 +190,12 @@ private fun LazyListScope.sitesSections(state: SitesUiState.Content, onSiteTappe
             EmptyView(title = "No matching sites", message = "Try a different name or domain.")
         }
         else -> state.visibleOrganizations.forEach { group ->
-            stickyHeader(key = "org-${group.id}") { OrganizationHeader(group.name) }
-            itemsIndexed(group.sites, key = { _, site -> "site-${site.analyticsId}" }) { index, site ->
-                SiteRow(
+            item(key = "org-${group.id}") { OrganizationHeader(group.name) }
+            items(group.sites, key = { site -> "site-${site.analyticsId}" }) { site ->
+                SiteCard(
                     site = site,
                     liveCount = state.liveCounts[site.analyticsId],
-                    index = index,
-                    count = group.sites.size,
+                    traffic = state.traffic[site.analyticsId],
                     onClick = { onSiteTapped(site) },
                 )
             }
@@ -203,29 +213,66 @@ private fun OrganizationHeader(name: String) {
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = Spacing.screenGutter, vertical = Spacing.sm)
             .semantics { heading() },
     )
 }
 
 @Composable
-private fun SiteRow(site: SiteItem, liveCount: Int?, index: Int, count: Int, onClick: () -> Unit) {
+private fun SiteCard(site: SiteItem, liveCount: Int?, traffic: SiteTraffic?, onClick: () -> Unit) {
     val domain = site.domain
     val haptics = rememberHaptics()
-    SegmentedListItem(
+    Card(
         onClick = {
             haptics.click()
             onClick()
         },
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        colors = ListItemDefaults.segmentedColors(),
-        leadingContent = { SiteAvatar(site.name) },
-        trailingContent = { if (liveCount != null) LiveBadge(count = liveCount) },
-        supportingContent = { if (domain != null) Text(domain, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        modifier = Modifier.padding(horizontal = Spacing.screenGutter),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screenGutter),
     ) {
-        Text(site.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SiteAvatar(site.name)
+                Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.md)) {
+                    Text(
+                        site.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (domain != null) {
+                        Text(
+                            domain,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (liveCount != null) LiveBadge(count = liveCount)
+            }
+            if (traffic != null) SiteTrafficRow(traffic)
+        }
+    }
+}
+
+@Composable
+private fun SiteTrafficRow(traffic: SiteTraffic) {
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+        if (traffic.visitors != null) {
+            Column {
+                Text(formatFullNumber(traffic.visitors.toDouble()), style = MaterialTheme.typography.metricValue)
+                Text(
+                    "visitors, 7d",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        // A line needs two days; with fewer there is no shape to show.
+        if (traffic.trend.size > 1) Sparkline(values = traffic.trend, modifier = Modifier.weight(1f), height = 40.dp)
     }
 }
 
@@ -250,24 +297,28 @@ private fun SiteSearchField(query: String, onQueryChanged: (String) -> Unit) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SitesTopBar(
-    scrollBehavior: TopAppBarScrollBehavior,
+private fun SitesHeader(
     switcher: InstanceSwitcherState,
     onSelectInstance: (String) -> Unit,
     onAddInstance: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    MediumFlexibleTopAppBar(
-        scrollBehavior = scrollBehavior,
-        title = {
-            InstanceSwitcher(switcher = switcher, onSelectInstance = onSelectInstance, onAddInstance = onAddInstance)
-        },
-        actions = {
-            IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp), outlined = false)
+            .statusBarsPadding()
+            .padding(start = Spacing.sm, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            ProvideTextStyle(MaterialTheme.typography.titleLarge) {
+                InstanceSwitcher(switcher = switcher, onSelectInstance = onSelectInstance, onAddInstance = onAddInstance)
             }
-        },
-    )
+        }
+        IconButton(onClick = onOpenSettings) {
+            Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+        }
+    }
 }

@@ -1,21 +1,21 @@
 package app.rybbitclient.feature.events
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import app.rybbitclient.core.ui.components.ExpressiveRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.rybbitclient.core.ui.components.EmptyView
+import app.rybbitclient.core.ui.components.ExpressiveRefreshBox
 import app.rybbitclient.core.ui.components.LoadingView
 import app.rybbitclient.core.ui.components.UnavailableView
+import app.rybbitclient.core.ui.glass.LocalChromePadding
 import app.rybbitclient.core.ui.theme.Spacing
 import app.rybbitclient.di.LocalAppContainer
 
@@ -24,7 +24,7 @@ private const val EMPTY_PERIOD_MESSAGE = "Custom events and pageviews appear her
 
 /**
  * The Events tab: custom events over time, the event names ranked by count, and a recent-events stream
- * with type chips. Date range and filters come from the shared site query state.
+ * with type chips. Date range and filters come from the shared site header.
  *
  * Parameters:
  * - [siteId]: Site.analyticsId for API calls.
@@ -40,30 +40,23 @@ fun EventsScreen(
         EventsViewModel(siteId, container.analyticsRepository, container.siteQueryState)
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val query by container.siteQueryState.query.collectAsStateWithLifecycle()
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        SiteQueryControls(
-            queryState = container.siteQueryState,
-            query = query,
-            modifier = Modifier.padding(vertical = Spacing.sm),
+    val statusModifier = Modifier.fillMaxSize().padding(LocalChromePadding.current)
+    when (val current = state) {
+        EventsUiState.Loading -> LoadingView(modifier = statusModifier)
+        is EventsUiState.Error -> ApiErrorView(
+            error = current.error,
+            onRetry = viewModel::refresh,
+            modifier = statusModifier,
         )
-        when (val current = state) {
-            EventsUiState.Loading -> LoadingView(modifier = Modifier.fillMaxSize())
-            is EventsUiState.Error -> ApiErrorView(
-                error = current.error,
-                onRetry = viewModel::refresh,
-                modifier = Modifier.fillMaxSize(),
-            )
-            EventsUiState.Unavailable -> UnavailableView(modifier = Modifier.fillMaxSize())
-            is EventsUiState.Content -> EventsContentList(
-                content = current,
-                onRefresh = viewModel::refresh,
-                onTypeSelected = viewModel::selectType,
-                onLoadMore = viewModel::loadMore,
-                onOpenEvent = onOpenEvent,
-            )
-        }
+        EventsUiState.Unavailable -> UnavailableView(modifier = statusModifier)
+        is EventsUiState.Content -> EventsContentList(
+            content = current,
+            onRefresh = viewModel::refresh,
+            onTypeSelected = viewModel::selectType,
+            onLoadMore = viewModel::loadMore,
+            onOpenEvent = onOpenEvent,
+        )
     }
 }
 
@@ -83,8 +76,10 @@ private fun EventsContentList(
     ) {
         LazyColumn(
             contentPadding = PaddingValues(
-                horizontal = Spacing.screenGutter,
-                vertical = Spacing.sm,
+                start = Spacing.screenGutter,
+                end = Spacing.screenGutter,
+                top = LocalChromePadding.current.calculateTopPadding() + Spacing.md,
+                bottom = LocalChromePadding.current.calculateBottomPadding() + Spacing.sm,
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {

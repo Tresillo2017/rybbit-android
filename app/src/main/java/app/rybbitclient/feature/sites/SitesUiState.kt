@@ -39,6 +39,7 @@ sealed interface SitesUiState {
     data class Content(
         val organizations: List<OrganizationGroup>,
         val liveCounts: Map<String, Int> = emptyMap(),
+        val traffic: Map<String, SiteTraffic> = emptyMap(),
         val query: String = "",
         val isRefreshing: Boolean = false,
     ) : SitesUiState {
@@ -53,3 +54,6 @@ sealed interface SitesUiState {
 
     data class Error(val error: ApiException) : SitesUiState
 }
+
+/** The last seven days of a site: unique visitors and the daily shape. Either part is absent if it failed to load. */
+data class SiteTraffic(val visitors: Int?, val trend: List<Double>)

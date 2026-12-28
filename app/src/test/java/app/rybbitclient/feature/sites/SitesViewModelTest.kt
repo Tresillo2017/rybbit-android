@@ -4,6 +4,8 @@ import app.rybbitclient.core.model.AuthType
 import app.rybbitclient.core.model.Instance
 import app.rybbitclient.core.model.InstanceKind
 import app.rybbitclient.core.model.Organization
+import app.rybbitclient.core.model.Overview
+import app.rybbitclient.core.model.OverviewPoint
 import app.rybbitclient.core.network.Credential
 import app.rybbitclient.core.network.Server
 import app.rybbitclient.core.network.Unauthorized
@@ -121,6 +123,32 @@ class SitesViewModelTest {
         val content = viewModel.uiState.value as SitesUiState.Content
         assertEquals(mapOf("1" to 10, "3" to 30), content.liveCounts)
         assertEquals(listOf("1", "2", "3"), analytics.liveCountRequests.sorted())
+    }
+
+    @Test
+    fun `weekly traffic is loaded per site, and a failed part is left empty`() = runTest(dispatcher) {
+        // Arrange: the total fails for site 2, the daily series fails for site 1.
+        val analytics = FakeSitesAnalytics(
+            organizationsResult = {
+                listOf(testOrganization("org-a", "Acme", listOf(testSite(1, "One"), testSite(2, "Two"))))
+            },
+            overviewResult = { siteId ->
+                if (siteId == "2") throw Server(status = 500, code = null, serverMessage = null, resolution = null)
+                Overview(users = 7)
+            },
+            timeSeriesResult = { siteId ->
+                if (siteId == "1") throw Server(status = 500, code = null, serverMessage = null, resolution = null)
+                listOf(OverviewPoint(time = "2026-11-10", users = 2), OverviewPoint(time = "2026-11-11", users = 5))
+            },
+        )
+
+        // Act
+        val viewModel = SitesViewModel(analytics, repositoryWith(instance("one")), AutoOpenGate())
+
+        // Assert
+        val content = viewModel.uiState.value as SitesUiState.Content
+        assertEquals(SiteTraffic(visitors = 7, trend = emptyList()), content.traffic["1"])
+        assertEquals(SiteTraffic(visitors = null, trend = listOf(2.0, 5.0)), content.traffic["2"])
     }
 
     @Test

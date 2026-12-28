@@ -1,6 +1,7 @@
 package app.rybbitclient.core.ui.components
 
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -12,7 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.rybbitclient.core.ui.haptics.rememberHaptics
 
 /** Scroll behaviour shared by every collapsing bar: large title that folds away as content scrolls. */
@@ -33,7 +37,11 @@ fun ExpressiveBackTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val haptics = rememberHaptics()
+    // The same rounded tonal slab as the frosted site header. No blur here: content stops at this bar.
+    val barColor = MaterialTheme.colorScheme.surfaceContainer
     MediumFlexibleTopAppBar(
+        modifier = Modifier.clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor, scrolledContainerColor = barColor),
         title = {
             Text(
                 text = title,

@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- In-app updates: release builds check GitHub once a day (Settings → About to check now or turn it off), then
+  download, verify and install the new APK.
+
+### Changed
+
+- All dependencies updated; building needs Android platform 37.2.
+- New layout: a frosted header holds the site, live visitors, date range and filters, and a floating dock
+  replaces the bottom bar. Both blur what scrolls beneath them on Android 12 and newer.
+- The site list shows each site's visitors and trend for the last seven days.
+- Updates are offered in a card that expands from the bottom of the screen.
+- Uses Compose UI 1.14.0-alpha03, the first version with a backdrop blur.
+
 ## [0.2.1] - 2026-11-16
 
 ### Fixed

@@ -8,20 +8,17 @@ import app.rybbitclient.core.model.Overview
 import app.rybbitclient.core.model.OverviewPoint
 import app.rybbitclient.core.network.ApiException
 import app.rybbitclient.core.query.AnalyticsQuery
-import app.rybbitclient.core.query.Filter
 import app.rybbitclient.core.query.SiteQueryState
 import app.rybbitclient.core.query.TimeBucket
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Clock
 
@@ -30,9 +27,6 @@ const val OVERVIEW_TAB_LIMIT = 10
 
 /** Rows per page in the "show more" sheet. */
 const val OVERVIEW_SHEET_PAGE_SIZE = 50
-
-/** How often the live badge refreshes while the screen is visible. */
-const val OVERVIEW_LIVE_POLL_MILLIS = 30_000L
 
 /**
  * ViewModel for [OverviewScreen]. Every query change (range or filter) cancels the loads in flight and
@@ -44,7 +38,6 @@ class OverviewViewModel(
     private val analytics: AnalyticsRepository,
     private val siteQueryState: SiteQueryState,
     private val clock: Clock = Clock.systemDefaultZone(),
-    private val livePollMillis: Long = OVERVIEW_LIVE_POLL_MILLIS,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(OverviewUiState(query = siteQueryState.query.value))
@@ -53,7 +46,6 @@ class OverviewViewModel(
     private val reloadRequests = MutableStateFlow(0)
     private val tabJobs = mutableMapOf<String, Job>()
     private var sheetJob: Job? = null
-    private var livePollJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -68,23 +60,6 @@ class OverviewViewModel(
         reloadRequests.update { it + 1 }
     }
 
-    /** Starts the live badge loop. Idempotent. Call from the screen's start effect. */
-    fun startLivePolling() {
-        if (livePollJob?.isActive == true) return
-        livePollJob = viewModelScope.launch {
-            while (isActive) {
-                refreshLive()
-                delay(livePollMillis)
-            }
-        }
-    }
-
-    /** Stops the live badge loop while the screen is not visible. */
-    fun stopLivePolling() {
-        livePollJob?.cancel()
-        livePollJob = null
-    }
-
     fun selectKpi(metric: KpiMetric) {
         mutableState.update { it.copy(selectedKpi = metric) }
     }
@@ -97,29 +72,11 @@ class OverviewViewModel(
         launchTabLoad(siteQueryState.query.value, parameter)
     }
 
-    fun selectPreset(key: String) {
-        rangeForPreset(key)?.let(siteQueryState::setRange)
-    }
-
-    fun selectCustomRange(startMillis: Long, endMillis: Long) {
-        siteQueryState.setRange(customRangeFromMillis(startMillis, endMillis))
-    }
-
     /** Adds an equality filter from a tapped row. Blank values can't be filtered on and are ignored. */
     fun selectBreakdownValue(parameter: String, rawValue: String) {
         if (rawValue.isBlank()) return
         siteQueryState.addFilter(equalsFilter(parameter, rawValue))
         closeFullList()
-    }
-
-    fun removeFilter(parameter: String) {
-        siteQueryState.query.value.filters
-            .firstOrNull { it.parameter == parameter }
-            ?.let(siteQueryState::removeFilter)
-    }
-
-    fun clearFilters() {
-        siteQueryState.clearFilters()
     }
 
     fun openFullList(parameter: String) {
@@ -251,18 +208,6 @@ class OverviewViewModel(
     private fun applyFullListPage(page: MetricPage, pageNumber: Int) {
         mutableState.update { state ->
             state.copy(fullList = state.fullList?.let { appendPage(it, page, pageNumber, OVERVIEW_SHEET_PAGE_SIZE) })
-        }
-    }
-
-    private suspend fun refreshLive() {
-        try {
-            val count = analytics.liveUserCount(siteId)
-            mutableState.update { it.copy(live = Section.Loaded(count)) }
-        } catch (error: ApiException) {
-            // Keep the last good count on a transient failure; only show a dash when there is none yet.
-            mutableState.update { state ->
-                if (state.live is Section.Loaded) state else state.copy(live = Section.Failed(error))
-            }
         }
     }
 }

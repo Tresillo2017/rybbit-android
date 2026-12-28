@@ -7,6 +7,9 @@ import app.rybbitclient.core.data.NoActiveInstanceException
 import app.rybbitclient.core.model.Instance
 import app.rybbitclient.core.model.OrganizationSites
 import app.rybbitclient.core.network.ApiException
+import app.rybbitclient.core.query.AnalyticsQuery
+import app.rybbitclient.core.query.DateRange
+import app.rybbitclient.core.query.TimeBucket
 import app.rybbitclient.core.storage.InstanceRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -26,12 +29,13 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
 private const val LIVE_COUNT_CONCURRENCY = 4
+private val TRAFFIC_QUERY = AnalyticsQuery(range = DateRange.Last7Days)
 
 /**
- * Drives [SitesScreen]: the organization/site list, live visitor counts, search and the instance switcher.
+ * Drives [SitesScreen]: the organization/site list, live visitor counts, weekly traffic, search and the instance switcher.
  *
  * The list reloads whenever the active instance changes, including when Settings switches it or removes it.
- * Live counts are best-effort: each one is requested on its own, and a failed count is simply left out.
+ * Live counts and weekly traffic are best-effort: each is requested on its own, and a failed one is left out.
  * The remembered site opens automatically at most once per [autoOpenGate].
  */
 class SitesViewModel(
@@ -102,12 +106,14 @@ class SitesViewModel(
         try {
             val groups = fetchGroups()
             val counts = if (keepCounts) previous?.liveCounts.orEmpty() else emptyMap()
+            val traffic = if (keepCounts) previous?.traffic.orEmpty() else emptyMap()
             mutableState.value = SitesUiState.Content(
                 organizations = groups,
                 liveCounts = counts,
+                traffic = traffic,
                 query = previous?.query.orEmpty(),
             )
-            loadLiveCounts(groups.flatMap { it.sites })
+            loadSiteStats(groups.flatMap { it.sites })
             offerAutoOpen(active.id, groups.flatMap { it.sites })
         } catch (error: ApiException) {
             mutableState.value = SitesUiState.Error(error)
@@ -125,7 +131,8 @@ class SitesViewModel(
         return buildGroups(entries)
     }
 
-    private fun loadLiveCounts(sites: List<SiteItem>) {
+    /** Live counts first, then the week's traffic, sharing one limit on requests in flight. */
+    private fun loadSiteStats(sites: List<SiteItem>) {
         liveJob = viewModelScope.launch {
             val permits = Semaphore(LIVE_COUNT_CONCURRENCY)
             sites.forEach { site ->
@@ -136,7 +143,28 @@ class SitesViewModel(
                     }
                 }
             }
+            sites.forEach { site ->
+                launch {
+                    permits.withPermit {
+                        val traffic = SiteTraffic(visitorsOrNull(site.analyticsId), trendOrEmpty(site.analyticsId))
+                        mutableState.update { recordTraffic(it, site.analyticsId, traffic) }
+                    }
+                }
+            }
         }
+    }
+
+    /** The period total comes from the overview: summing daily users would count returning visitors twice. */
+    private suspend fun visitorsOrNull(siteId: String): Int? = try {
+        analytics.overview(siteId, TRAFFIC_QUERY).users
+    } catch (expected: ApiException) {
+        null
+    }
+
+    private suspend fun trendOrEmpty(siteId: String): List<Double> = try {
+        analytics.overviewTimeSeries(siteId, TRAFFIC_QUERY, TimeBucket.Day).map { (it.users ?: 0).toDouble() }
+    } catch (expected: ApiException) {
+        emptyList()
     }
 
     /** A failed count is not an error for the list; the row just shows no badge. */
@@ -159,4 +187,7 @@ class SitesViewModel(
 
     private fun recordLiveCount(state: SitesUiState, siteId: String, count: Int): SitesUiState =
         if (state is SitesUiState.Content) state.copy(liveCounts = state.liveCounts + (siteId to count)) else state
+
+    private fun recordTraffic(state: SitesUiState, siteId: String, traffic: SiteTraffic): SitesUiState =
+        if (state is SitesUiState.Content) state.copy(traffic = state.traffic + (siteId to traffic)) else state
 }
