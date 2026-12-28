@@ -14,7 +14,10 @@ In scope:
 - how the app stores credentials (Keystore encryption);
 - credentials leaking, for example through logs, redirects, backups or other apps;
 - TLS and network-security configuration issues;
-- anything that sends data somewhere other than the server the user configured.
+- the in-app updater, which installs APKs downloaded from this repository's GitHub releases;
+- anything that sends data somewhere other than the server the user configured. The one expected exception is
+  the update check: release builds ask `api.github.com` for new releases, without any account data, and
+  download the APK from GitHub. It can be turned off in Settings.
 
 Vulnerabilities in the Rybbit server itself belong to the
 [Rybbit project](https://github.com/rybbit-io/rybbit/security).

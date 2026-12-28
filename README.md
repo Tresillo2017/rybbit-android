@@ -71,6 +71,9 @@ Download the APK from [Releases](https://github.com/Tresillo2017/rybbit-android/
 > once (this removes your saved servers) before installing v0.2.1 or newer. From v0.2.1 on, every release
 > is signed with the same key, so updates install over the top and keep your servers.
 
+The app checks GitHub for a new release once a day and can download and install it for you (Settings →
+About). Versions up to 0.2.1 don't have this, so update to the next release by hand once.
+
 ## Connecting your server
 
 1. Open the app and choose **Rybbit Cloud** or **Self-hosted server**.

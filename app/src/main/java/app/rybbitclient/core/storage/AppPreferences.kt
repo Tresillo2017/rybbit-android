@@ -34,6 +34,13 @@ class AppPreferences(private val store: KeyValueStore) {
 
     suspend fun setDefaultRange(key: String) = store.write(DEFAULT_RANGE, key)
 
+    suspend fun setAutoUpdateCheck(enabled: Boolean) = store.write(AUTO_UPDATE_CHECK, enabled.toString())
+
+    /** When releases were last fetched. Bookkeeping, so not part of [settings] and not reset. */
+    suspend fun lastUpdateCheck(): Long? = store.read(LAST_UPDATE_CHECK)?.toLongOrNull()
+
+    suspend fun setLastUpdateCheck(millis: Long) = store.write(LAST_UPDATE_CHECK, millis.toString())
+
     /** Returns every preference to its default. Servers and credentials are stored elsewhere and untouched. */
     suspend fun resetToDefaults() = KEYS.forEach { store.write(it, null) }
 
@@ -48,6 +55,7 @@ class AppPreferences(private val store: KeyValueStore) {
             reduceMotion = values[REDUCE_MOTION].toFlag(defaults.reduceMotion),
             smoothCharts = values[SMOOTH_CHARTS].toFlag(defaults.smoothCharts),
             defaultRangeKey = values[DEFAULT_RANGE]?.takeIf { it.isNotBlank() } ?: defaults.defaultRangeKey,
+            autoUpdateCheck = values[AUTO_UPDATE_CHECK].toFlag(defaults.autoUpdateCheck),
         )
     }
 
@@ -65,9 +73,12 @@ class AppPreferences(private val store: KeyValueStore) {
         const val REDUCE_MOTION = "pref.reduce_motion"
         const val SMOOTH_CHARTS = "pref.smooth_charts"
         const val DEFAULT_RANGE = "pref.default_range"
+        const val AUTO_UPDATE_CHECK = "pref.auto_update_check"
+        const val LAST_UPDATE_CHECK = "update.last_check"
 
         val KEYS = listOf(
             THEME_MODE, DYNAMIC_COLOR, ACCENT, PURE_BLACK, HAPTICS, REDUCE_MOTION, SMOOTH_CHARTS, DEFAULT_RANGE,
+            AUTO_UPDATE_CHECK,
         )
     }
 }

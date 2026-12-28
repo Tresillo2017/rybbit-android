@@ -31,6 +31,8 @@ data class AppSettings(
     val smoothCharts: Boolean = true,
     /** Key of the [app.rybbitclient.feature.overview.RANGE_PRESETS] entry used when the app opens. */
     val defaultRangeKey: String = DEFAULT_RANGE_KEY,
+    /** Ask GitHub for a newer release when the app opens, at most once a day. */
+    val autoUpdateCheck: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_RANGE_KEY = "7d"

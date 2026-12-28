@@ -43,6 +43,8 @@ import app.rybbitclient.core.ui.theme.Spacing
 import app.rybbitclient.di.LocalAppContainer
 import app.rybbitclient.feature.onboarding.AuthServiceAuthenticator
 import app.rybbitclient.core.model.Instance
+import app.rybbitclient.core.update.AppUpdater
+import app.rybbitclient.feature.update.UpdateRow
 
 /** The dialog currently open for one server. */
 private sealed interface ServerDialog {
@@ -110,6 +112,7 @@ private fun SettingsList(
     onAddInstance: () -> Unit,
     onActiveInstanceChanged: () -> Unit,
 ) {
+    val updater = LocalAppContainer.current.appUpdater
     var dialog by remember { mutableStateOf<ServerDialog?>(null) }
     val preferences = LocalAppContainer.current.appPreferences
     val scope = rememberCoroutineScope()
@@ -138,7 +141,7 @@ private fun SettingsList(
         appearanceSection(settings, isDark, actions)
         dashboardSection(settings, actions)
         feedbackSection(settings, actions)
-        aboutSection()
+        aboutSection(settings, actions, updater)
     }
     ServerDialogHost(
         dialog = dialog,
@@ -285,12 +288,24 @@ private class SettingsActions(
     fun setReduceMotion(enabled: Boolean) { scope.launch { preferences.setReduceMotion(enabled) } }
     fun setSmoothCharts(enabled: Boolean) { scope.launch { preferences.setSmoothCharts(enabled) } }
     fun setDefaultRange(key: String) { scope.launch { preferences.setDefaultRange(key) } }
+    fun setAutoUpdateCheck(enabled: Boolean) { scope.launch { preferences.setAutoUpdateCheck(enabled) } }
     fun resetAll() { scope.launch { preferences.resetToDefaults() } }
 }
 
-private fun LazyListScope.aboutSection() {
+private fun LazyListScope.aboutSection(settings: AppSettings, actions: SettingsActions, updater: AppUpdater) {
     item(key = "about-header") { SectionHeader("About") }
     item(key = "about-version") { AboutVersionRow() }
+    item(key = "about-update") { UpdateRow(updater) }
+    if (updater.enabled) {
+        item(key = "about-auto-update") {
+            SettingsSwitchRow(
+                title = "Check automatically",
+                supporting = "Ask GitHub for a new release once a day when the app opens",
+                checked = settings.autoUpdateCheck,
+                onCheckedChange = actions::setAutoUpdateCheck,
+            )
+        }
+    }
     item(key = "about-docs") { AboutDocsRow() }
     item(key = "about-open-source") { AboutOpenSourceRow() }
 }
