@@ -1,6 +1,5 @@
 package app.rybbitclient.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,9 +48,7 @@ import kotlin.math.abs
 private const val FLAT_DELTA_THRESHOLD_PERCENT = 0.05
 private const val TREND_ICON_SIZE_DP = 16
 private const val KPI_MIN_HEIGHT_DP = 104
-private const val SELECTED_BORDER_DP = 2
-private const val RESTING_CORNER_DP = 20
-private const val SELECTED_CORNER_DP = 32
+private const val CORNER_DP = 22
 private const val DELTA_CONTEXT_LABEL = "vs previous period"
 
 /** Visible short form; the full [DELTA_CONTEXT_LABEL] stays in the accessibility description. */
@@ -73,7 +69,7 @@ fun deltaTrend(deltaPercent: Double): DeltaTrend = when {
  *
  * - [isInverse] flips the color meaning (lower is better, e.g. bounce rate). The arrow still shows
  *   the true direction, so color is never the only signal.
- * - [selected] outlines the card and tints it; pair with [onClick] to make it a filter/tab control.
+ * - [selected] fills the card with a tonal colour; pair with [onClick] to make it a filter/tab control.
  */
 @Composable
 fun KpiCard(
@@ -88,25 +84,13 @@ fun KpiCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
-    // Selection morphs the tile: it rounds up, tints and gains an outline. Colour is an effects
-    // spring (no overshoot); the corner is a spatial spring so it settles with a small bounce.
+    // Selection fills the tile with the primary container; an effects spring keeps the colour free of overshoot.
     val containerColor by animateColorAsState(
         targetValue = if (selected) colors.primaryContainer.copy(alpha = 0.55f) else colors.surfaceContainerLow,
         animationSpec = motion.defaultEffectsSpec(),
         label = "kpiContainer",
     )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) colors.primary else Color.Transparent,
-        animationSpec = motion.defaultEffectsSpec(),
-        label = "kpiBorder",
-    )
-    val corner by animateDpAsState(
-        targetValue = if (selected) SELECTED_CORNER_DP.dp else RESTING_CORNER_DP.dp,
-        animationSpec = motion.fastSpatialSpec(),
-        label = "kpiCorner",
-    )
-    val shape = RoundedCornerShape(corner.coerceAtLeast(0.dp))
-    val border = BorderStroke(SELECTED_BORDER_DP.dp, borderColor)
+    val shape = RoundedCornerShape(CORNER_DP.dp)
     val description = buildKpiDescription(label, value, deltaPercent)
     val interactionSource = remember { MutableInteractionSource() }
     val haptics = rememberHaptics()
@@ -130,11 +114,10 @@ fun KpiCard(
             modifier = cardModifier,
             shape = shape,
             colors = cardColors,
-            border = border,
             interactionSource = interactionSource,
         ) { content() }
     } else {
-        Card(modifier = cardModifier, shape = shape, colors = cardColors, border = border) { content() }
+        Card(modifier = cardModifier, shape = shape, colors = cardColors) { content() }
     }
 }
 

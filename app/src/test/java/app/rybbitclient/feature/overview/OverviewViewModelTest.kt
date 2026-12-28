@@ -185,7 +185,7 @@ class OverviewViewModelTest {
         viewModel.selectBreakdownValue("browser", "Firefox")
 
         // Act
-        viewModel.removeFilter("browser")
+        state.removeFilter(state.query.value.filters.single())
 
         // Assert
         assertTrue(state.query.value.filters.isEmpty())
@@ -280,56 +280,14 @@ class OverviewViewModelTest {
     fun `a range preset change reloads with the new window`() = runTest(dispatcher) {
         // Arrange
         val analytics = FakeOverviewAnalytics()
-        val viewModel = viewModel(analytics, sevenDays())
+        val state = sevenDays()
+        viewModel(analytics, state)
 
         // Act
-        viewModel.selectPreset("30d")
+        state.setRange(DateRange.Last30Days)
 
         // Assert
         assertEquals(DateRange.Last30Days, analytics.overviewQueries.last { !it.range.isComparison() }.range)
-    }
-
-    @Test
-    fun `live count refreshes every 30 seconds while polling and stops when stopped`() = runTest(dispatcher) {
-        // Arrange
-        val analytics = FakeOverviewAnalytics()
-        val viewModel = viewModel(analytics, sevenDays())
-
-        // Act
-        viewModel.startLivePolling()
-        val immediate = analytics.liveCalls
-        advanceTimeBy(29_999)
-        val beforeInterval = analytics.liveCalls
-        advanceTimeBy(1)
-        runCurrent()
-        viewModel.stopLivePolling()
-        advanceTimeBy(120_000)
-        runCurrent()
-
-        // Assert
-        assertEquals(1, immediate)
-        assertEquals(1, beforeInterval)
-        assertEquals(2, analytics.liveCalls)
-    }
-
-    @Test
-    fun `a transient live-count failure keeps the last good count`() = runTest(dispatcher) {
-        // Arrange
-        var fail = false
-        val analytics = FakeOverviewAnalytics().apply {
-            liveHandler = { if (fail) throw serverError() else 42 }
-        }
-        val viewModel = viewModel(analytics, sevenDays())
-        viewModel.startLivePolling()
-
-        // Act
-        fail = true
-        advanceTimeBy(30_000)
-        runCurrent()
-        viewModel.stopLivePolling()
-
-        // Assert
-        assertEquals(Section.Loaded(42), viewModel.uiState.value.live)
     }
 
     @Test
@@ -349,7 +307,7 @@ class OverviewViewModelTest {
     }
 
     private fun viewModel(analytics: FakeOverviewAnalytics, state: SiteQueryState) =
-        OverviewViewModel(SITE_ID, analytics, state, clock = clock, livePollMillis = LIVE_POLL_MILLIS)
+        OverviewViewModel(SITE_ID, analytics, state, clock = clock)
 
     private fun sevenDays() = SiteQueryState(sevenDaysQuery())
 
@@ -362,7 +320,6 @@ class OverviewViewModelTest {
 
     private companion object {
         const val SITE_ID = "1"
-        const val LIVE_POLL_MILLIS = 30_000L
     }
 }
 

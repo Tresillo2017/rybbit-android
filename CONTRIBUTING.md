@@ -17,7 +17,7 @@ Thanks for helping improve Rybbit for Android!
 ./gradlew assembleDebug testDebugUnitTest lintDebug
 ```
 
-Requirements: JDK 17+ (21 recommended) and Android SDK platform 37. See the README for running against a
+Requirements: JDK 17+ (21 recommended) and Android SDK platform 37.2. See the README for running against a
 live server.
 
 ## Code style

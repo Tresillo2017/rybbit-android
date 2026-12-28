@@ -32,7 +32,7 @@ import app.rybbitclient.core.ui.theme.LocalSmoothCharts
 import app.rybbitclient.feature.overview.rangeForPreset
 import app.rybbitclient.core.ui.theme.RybbitTheme
 import app.rybbitclient.di.LocalAppContainer
-import app.rybbitclient.feature.update.UpdateDialog
+import app.rybbitclient.feature.update.UpdateOverlay
 import app.rybbitclient.navigation.AppNavHost
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -78,8 +78,7 @@ class MainActivity : ComponentActivity() {
                     LocalSmoothCharts provides settings.smoothCharts,
                 ) {
                     Surface(modifier = Modifier.fillMaxSize()) {
-                        AppNavHost()
-                        UpdateDialog(container.appUpdater)
+                        UpdateOverlay(container.appUpdater) { AppNavHost() }
                         LaunchedEffect(Unit) { container.appUpdater.checkIfDue() }
                     }
                 }

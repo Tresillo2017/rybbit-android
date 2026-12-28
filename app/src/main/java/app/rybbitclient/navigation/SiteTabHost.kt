@@ -30,7 +30,7 @@ fun SiteTabHost(
         popExitTransition = fadeOut,
     ) {
         composable<OverviewTabRoute> {
-            OverviewScreen(siteId = siteId, onOpenRealtime = { navigator.openRealtime(siteId) })
+            OverviewScreen(siteId = siteId)
         }
         composable<SessionsTabRoute> {
             SessionsScreen(siteId = siteId, onOpenSession = { navigator.openSessionDetail(siteId, it) })

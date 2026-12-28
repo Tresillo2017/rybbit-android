@@ -16,7 +16,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import app.rybbitclient.core.ui.components.ExpressiveRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +25,10 @@ import androidx.compose.ui.unit.dp
 import app.rybbitclient.core.network.ApiException
 import app.rybbitclient.core.ui.components.EmptyView
 import app.rybbitclient.core.ui.components.ErrorView
+import app.rybbitclient.core.ui.components.ExpressiveRefreshBox
 import app.rybbitclient.core.ui.components.LoadingView
 import app.rybbitclient.core.ui.components.UnavailableView
+import app.rybbitclient.core.ui.glass.LocalChromePadding
 import app.rybbitclient.core.ui.theme.Spacing
 import app.rybbitclient.feature.common.toErrorCopy
 
@@ -65,7 +66,11 @@ fun <T : Any> PagedListBody(
         onRefresh = onRefresh,
         modifier = modifier.fillMaxSize(),
     ) {
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = LocalChromePadding.current,
+        ) {
             leading()
             pagedItems(state, empty, itemKey, onRefresh, onLoadMore, row)
         }

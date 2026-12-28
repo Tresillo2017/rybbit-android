@@ -1,17 +1,9 @@
 package app.rybbitclient.feature.sessions
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import app.rybbitclient.core.query.AnalyticsQuery
 import app.rybbitclient.core.query.DateRange
 import app.rybbitclient.core.query.Filter
 import app.rybbitclient.core.ui.components.ActiveFilter
-import app.rybbitclient.core.ui.components.DateRangeBar
 import app.rybbitclient.core.ui.components.DateRangeOption
-import app.rybbitclient.core.ui.components.FilterChipsRow
-import app.rybbitclient.core.ui.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -67,35 +59,3 @@ fun filterLabel(filter: Filter): String {
 
 fun activeFilterChips(filters: List<Filter>): List<ActiveFilter> =
     filters.map { ActiveFilter(key = filterKey(it), label = filterLabel(it)) }
-
-/**
- * The date range and filter controls shared by every site tab, bound to the shared query state through the
- * callbacks. Renders the filter chips only while a filter is applied.
- */
-@Composable
-fun SiteQueryHeader(
-    query: AnalyticsQuery,
-    onRangeSelected: (DateRange) -> Unit,
-    onRemoveFilter: (Filter) -> Unit,
-    onClearFilters: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val custom = query.range as? DateRange.Custom
-    Column(modifier = modifier.padding(vertical = Spacing.sm)) {
-        DateRangeBar(
-            options = DATE_RANGE_OPTIONS,
-            selectedKey = presetKeyFor(query.range),
-            onPresetSelected = { key -> rangeForPreset(key)?.let(onRangeSelected) },
-            onCustomRangeSelected = { start, end -> onRangeSelected(customRangeFromMillis(start, end)) },
-            customLabel = custom?.let(::customRangeLabel) ?: CUSTOM_LABEL,
-            customSelected = custom != null,
-            initialStartMillis = custom?.let { utcMidnightMillis(it.start) },
-            initialEndMillis = custom?.let { utcMidnightMillis(it.end) },
-        )
-        FilterChipsRow(
-            filters = activeFilterChips(query.filters),
-            onRemove = { key -> query.filters.firstOrNull { filterKey(it) == key }?.let(onRemoveFilter) },
-            onClearAll = onClearFilters,
-        )
-    }
-}

@@ -23,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.rybbitclient.core.model.UserSummary
@@ -34,7 +33,6 @@ import app.rybbitclient.core.ui.theme.Spacing
 import app.rybbitclient.di.LocalAppContainer
 import app.rybbitclient.feature.sessions.EmptyCopy
 import app.rybbitclient.feature.sessions.PagedListBody
-import app.rybbitclient.feature.sessions.SiteQueryHeader
 import app.rybbitclient.feature.sessions.browserLabel
 import app.rybbitclient.feature.sessions.deviceIcon
 import app.rybbitclient.feature.sessions.plural
@@ -48,7 +46,7 @@ private const val MIDDOT = " · "
 
 /**
  * The Users tab: infinite list of visitors (identified or anonymous) with a search box and an identified-only
- * toggle, under the shared date range and filters. Tapping a user opens UserDetail.
+ * toggle, under the shared site header. Tapping a user opens UserDetail.
  *
  * Parameters:
  * - [siteId]: Site.analyticsId for API calls.
@@ -65,33 +63,28 @@ fun UsersScreen(
         UsersViewModel(siteId, container.analyticsRepository, container.siteQueryState.query)
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val query by container.siteQueryState.query.collectAsStateWithLifecycle()
     val searchText by viewModel.searchText.collectAsStateWithLifecycle()
     val identifiedOnly by viewModel.identifiedOnly.collectAsStateWithLifecycle()
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        SiteQueryHeader(
-            query = query,
-            onRangeSelected = container.siteQueryState::setRange,
-            onRemoveFilter = container.siteQueryState::removeFilter,
-            onClearFilters = container.siteQueryState::clearFilters,
-        )
-        UserListControls(
-            searchText = searchText,
-            onSearchChanged = viewModel::onSearchTextChanged,
-            identifiedOnly = identifiedOnly,
-            onIdentifiedOnlyChanged = viewModel::setIdentifiedOnly,
-        )
-        PagedListBody(
-            state = state,
-            empty = usersEmptyCopy(searchText),
-            itemKey = { it.userId },
-            onRefresh = viewModel::refresh,
-            onLoadMore = viewModel::loadMore,
-            modifier = Modifier.fillMaxSize(),
-        ) { user ->
-            UserRow(user = user, onClick = { onOpenUser(user.effectiveUserId ?: user.userId) })
-        }
+    PagedListBody(
+        state = state,
+        empty = usersEmptyCopy(searchText),
+        itemKey = { it.userId },
+        onRefresh = viewModel::refresh,
+        onLoadMore = viewModel::loadMore,
+        modifier = Modifier.fillMaxSize(),
+        leading = {
+            item(key = "controls") {
+                UserListControls(
+                    searchText = searchText,
+                    onSearchChanged = viewModel::onSearchTextChanged,
+                    identifiedOnly = identifiedOnly,
+                    onIdentifiedOnlyChanged = viewModel::setIdentifiedOnly,
+                )
+            }
+        },
+    ) { user ->
+        UserRow(user = user, onClick = { onOpenUser(user.effectiveUserId ?: user.userId) })
     }
 }
 

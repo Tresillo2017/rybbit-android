@@ -96,7 +96,7 @@ Notes for self-hosters:
 
 ## Building from source
 
-Requirements: JDK 17+ (JDK 21 recommended) and the Android SDK with platform 37.
+Requirements: JDK 17+ (JDK 21 recommended) and the Android SDK with platform 37.2.
 
 ```bash
 git clone https://github.com/Tresillo2017/rybbit-android.git

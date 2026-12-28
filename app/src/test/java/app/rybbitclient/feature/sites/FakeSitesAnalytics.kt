@@ -37,6 +37,8 @@ class FakeSitesAnalytics(
     var organizationsResult: () -> List<Organization> = { emptyList() },
     var sitesResult: (organizationId: String) -> List<Site> = { emptyList() },
     var liveCountResult: (siteId: String) -> Int = { 0 },
+    var overviewResult: (siteId: String) -> Overview = { Overview() },
+    var timeSeriesResult: (siteId: String) -> List<OverviewPoint> = { emptyList() },
 ) : AnalyticsRepository {
 
     var organizationsCalls = 0
@@ -56,8 +58,8 @@ class FakeSitesAnalytics(
 
     override suspend fun isFeatureAvailable(feature: Feature): Boolean = unused()
     override suspend fun site(siteId: String): Site = unused()
-    override suspend fun overview(siteId: String, query: AnalyticsQuery): Overview = unused()
-    override suspend fun overviewTimeSeries(siteId: String, query: AnalyticsQuery, bucket: TimeBucket): List<OverviewPoint> = unused()
+    override suspend fun overview(siteId: String, query: AnalyticsQuery): Overview = overviewResult(siteId)
+    override suspend fun overviewTimeSeries(siteId: String, query: AnalyticsQuery, bucket: TimeBucket): List<OverviewPoint> = timeSeriesResult(siteId)
     override suspend fun metric(siteId: String, query: AnalyticsQuery, parameter: String, limit: Int, page: Int): MetricPage = unused()
     override suspend fun sessions(siteId: String, query: AnalyticsQuery, page: Int, limit: Int): List<SessionSummary> = unused()
     override suspend fun sessionDetail(siteId: String, sessionId: String): SessionDetailResponse = unused()
