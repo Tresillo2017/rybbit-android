@@ -41,6 +41,8 @@ class PackageApkInstaller(private val context: Context) : ApkInstaller {
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) params.setInstallReason(PackageManager.INSTALL_REASON_USER)
+        // A blocked or ignored confirmation leaves its session behind, and the system caps how many an app may hold.
+        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
         val sessionId = installer.createSession(params)
         var committed = false
         try {
@@ -77,7 +79,8 @@ class InstallStatusReceiver : BroadcastReceiver() {
             }
             // The process is replaced on success; a cancel leaves the APK ready to install again.
             PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
-            PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> updater.installFailed("This release doesn't support this device.")
+            PackageInstaller.STATUS_FAILURE_CONFLICT ->
                 updater.installFailed(
                     "This release can't replace the installed app, usually because it was signed with a different key.",
                 )

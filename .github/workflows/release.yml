@@ -43,6 +43,10 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/rybbit-release.jks"
           echo "RYBBIT_KEYSTORE=$RUNNER_TEMP/rybbit-release.jks" >> "$GITHUB_ENV"
 
+      # The in-app updater compares the tag with versionName; a mismatch would offer the same update forever.
+      - name: Check the tag matches versionName
+        run: grep -q "versionName = \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts
+
       - name: Test and build
         env:
           RYBBIT_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}

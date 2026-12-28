@@ -11,6 +11,7 @@ import io.ktor.http.HttpStatusCode
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -74,6 +75,9 @@ class AppUpdaterTest {
     private suspend inline fun <reified T : UpdateState> AppUpdater.await(): T =
         withContext(Dispatchers.Default) { withTimeout(5_000) { state.first { it is T } as T } }
 
+    private suspend fun awaitUntil(condition: suspend () -> Boolean) =
+        withContext(Dispatchers.Default) { withTimeout(5_000) { while (!condition()) delay(10) } }
+
     @Test
     fun `picks the highest newer release that has an apk`() {
         fun release(tag: String, draft: Boolean = false, asset: String = "a.apk") =
@@ -102,6 +106,7 @@ class AppUpdaterTest {
         val ready = updater.await<UpdateState.Ready>()
 
         assertTrue(ready.apk.readBytes().contentEquals(apkBytes))
+        awaitUntil { installer.installed.isNotEmpty() }
         assertEquals(listOf(ready.apk), installer.installed)
     }
 
@@ -152,9 +157,37 @@ class AppUpdaterTest {
 
         preferences.setAutoUpdateCheck(true)
         updater.checkIfDue()
+        updater.await<UpdateState.UpToDate>()
         updater.checkIfDue()
 
         assertEquals(1, requests)
-        assertEquals(UpdateState.UpToDate, updater.state.value)
+    }
+
+    @Test
+    fun `a found update is offered again after a restart unless it was dismissed`() = runTest(UnconfinedTestDispatcher()) {
+        val preferences = AppPreferences(InMemoryKeyValueStore())
+        val updater = updater("[${releaseJson("v0.3.0")}]", preferences = preferences)
+        updater.checkIfDue()
+        updater.await<UpdateState.Available>()
+        assertNull(preferences.lastUpdateCheck())
+
+        updater.dismiss()
+
+        awaitUntil { preferences.lastUpdateCheck() != null }
+        assertEquals(1_000_000_000L, preferences.lastUpdateCheck())
+    }
+
+    @Test
+    fun `Later during a download keeps the installer closed`() = runTest(UnconfinedTestDispatcher()) {
+        val installer = FakeInstaller()
+        val updater = updater("[${releaseJson("v0.3.0")}]", installer)
+        updater.checkNow()
+        updater.await<UpdateState.Available>()
+
+        updater.download()
+        updater.dismiss()
+        updater.await<UpdateState.Ready>()
+
+        assertTrue(installer.installed.isEmpty())
     }
 }

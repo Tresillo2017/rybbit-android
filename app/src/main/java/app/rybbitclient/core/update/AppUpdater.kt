@@ -1,9 +1,9 @@
 package app.rybbitclient.core.update
 
+import android.util.Log
 import app.rybbitclient.core.network.RybbitJson
 import app.rybbitclient.core.storage.AppPreferences
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
@@ -16,14 +16,15 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 
 sealed interface UpdateState {
     data object Idle : UpdateState
@@ -74,16 +75,26 @@ class AppUpdater(
     /** Whether the update dialog should be on screen. */
     val prompt: StateFlow<Boolean> = mutablePrompt.asStateFlow()
 
+    private var installing: Job? = null
+
+    /** "Later". An offer the user turned down isn't repeated at launch until the next day. */
     fun dismiss() {
         mutablePrompt.value = false
+        if (mutableState.value is UpdateState.Available) scope.launch { preferences.setLastUpdateCheck(clock()) }
     }
 
-    /** The launch check: at most once a day, and silent unless there is something to install. */
-    suspend fun checkIfDue() {
-        if (!enabled || !preferences.current().autoUpdateCheck) return
-        val last = preferences.lastUpdateCheck()
-        if (last != null && clock() - last in 0 until CHECK_INTERVAL_MILLIS) return
-        check(manual = false)
+    /**
+     * The launch check: at most once a day, and silent unless there is something to install. Runs in the
+     * updater's scope, so a rotation can't cancel it halfway.
+     */
+    fun checkIfDue() {
+        if (!enabled) return
+        scope.launch {
+            if (!preferences.current().autoUpdateCheck) return@launch
+            val last = preferences.lastUpdateCheck()
+            if (last != null && clock() - last in 0 until CHECK_INTERVAL_MILLIS) return@launch
+            check(manual = false)
+        }
     }
 
     /** The "Check for updates" row: reopens the dialog if an update is already known, otherwise asks GitHub. */
@@ -102,21 +113,26 @@ class AppUpdater(
             val response = client.get(RELEASES_URL)
             if (!response.status.isSuccess()) throw IOException("GitHub answered ${response.status.value}")
             val releases = RybbitJson.json.decodeFromString<List<GitHubRelease>>(response.bodyAsText())
-            preferences.setLastUpdateCheck(clock())
             val update = selectUpdate(releases, currentVersion)
-            if (update == null) UpdateState.UpToDate else UpdateState.Available(update).also { mutablePrompt.value = true }
-        } catch (failure: IOException) {
-            checkFailed(manual)
-        } catch (failure: HttpRequestTimeoutException) {
-            checkFailed(manual)
-        } catch (failure: SerializationException) {
-            checkFailed(manual)
+            if (update == null) {
+                // Only an answer of "nothing new" starts the daily wait: a found update lives in memory, so it
+                // has to be found again if the process dies.
+                preferences.setLastUpdateCheck(clock())
+                UpdateState.UpToDate
+            } else {
+                mutablePrompt.value = true
+                UpdateState.Available(update)
+            }
+        } catch (cancelled: CancellationException) {
+            mutableState.value = before
+            throw cancelled
+        } catch (failure: Exception) {
+            // Broad on purpose: the updater must never crash the app or stick on "Checking".
+            Log.w(TAG, "Update check failed", failure)
+            // A failed background check stays quiet: being offline at launch is not news.
+            if (manual) UpdateState.Failed("Couldn't check for updates. Check your connection and try again.") else UpdateState.Idle
         }
     }
-
-    // A failed background check stays quiet: being offline at launch is not news.
-    private fun checkFailed(manual: Boolean): UpdateState =
-        if (manual) UpdateState.Failed("Couldn't check for updates. Check your connection and try again.") else UpdateState.Idle
 
     /** Downloads the known update, verifies it and opens the installer. Also the retry after a failure. */
     fun download() {
@@ -130,18 +146,22 @@ class AppUpdater(
     }
 
     private suspend fun fetchAndInstall(update: AppUpdate) {
-        val apk = try {
-            withContext(io) { fetch(update) }
-        } catch (failure: IOException) {
+        try {
+            val apk = withContext(io) { fetch(update) }
+            val problem = withContext(io) { installer.reject(apk) }
+            if (problem != null) {
+                apk.delete()
+                return fail(problem, update)
+            }
+            mutableState.value = UpdateState.Ready(update, apk)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Log.w(TAG, "Update download failed", failure)
             return fail("The download failed. Check your connection and try again.", update)
         }
-        val problem = installer.reject(apk)
-        if (problem != null) {
-            apk.delete()
-            return fail(problem, update)
-        }
-        mutableState.value = UpdateState.Ready(update, apk)
-        install()
+        // After "Later" the APK waits in Ready instead of popping the system installer.
+        if (mutablePrompt.value) install()
     }
 
     private suspend fun fetch(update: AppUpdate): File {
@@ -180,12 +200,16 @@ class AppUpdater(
 
     fun install() {
         val ready = mutableState.value as? UpdateState.Ready ?: return
-        try {
-            installer.install(ready.apk)
-        } catch (failure: IOException) {
-            fail("Couldn't start the installer. Try again.", ready.update)
-        } catch (failure: SecurityException) {
-            fail("Android blocked the install. Allow installs from this app and try again.", ready.update)
+        if (installing?.isActive == true) return
+        installing = scope.launch {
+            try {
+                withContext(io) { installer.install(ready.apk) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.w(TAG, "Couldn't start the installer", failure)
+                fail("Couldn't start the installer. Allow installs from this app and try again.", ready.update)
+            }
         }
     }
 
@@ -203,6 +227,7 @@ class AppUpdater(
     companion object {
         const val RELEASES_URL = "https://api.github.com/repos/Tresillo2017/rybbit-android/releases?per_page=20"
         const val CHECK_INTERVAL_MILLIS = 24L * 60 * 60 * 1000
+        private const val TAG = "AppUpdater"
         private const val BUFFER_BYTES = 64 * 1024
     }
 }
