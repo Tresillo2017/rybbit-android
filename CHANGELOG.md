@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-29
+
 ### Changed
 
 - Consistent screen margins: the bottom bar, headers, lists and update card share one 16dp gutter, and the
@@ -73,6 +75,7 @@ First public pre-release.
 - Detection of features a self-hosted server doesn't offer, which are hidden instead of erroring.
 - Redirect handling: same-host http→https and sub-path redirects are adopted; other redirects are refused.
 
+[0.3.1]: https://github.com/Tresillo2017/rybbit-android/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Tresillo2017/rybbit-android/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Tresillo2017/rybbit-android/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Tresillo2017/rybbit-android/releases/tag/v0.2.0
