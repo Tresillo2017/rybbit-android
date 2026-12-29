@@ -3,6 +3,7 @@ package app.rybbitclient.feature.onboarding
 import app.rybbitclient.core.ui.components.rememberCollapsingBarBehavior
 import app.rybbitclient.core.ui.components.ExpressiveBackTopBar
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -153,6 +154,7 @@ private fun ServerAddressField(state: AddInstanceUiState, viewModel: AddInstance
         TextButton(
             onClick = { viewModel.onServerInputChanged(AddInstanceUiState.CLOUD_BASE_URL) },
             modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+            contentPadding = PaddingValues(),
         ) {
             Text("Use Rybbit Cloud instead")
         }

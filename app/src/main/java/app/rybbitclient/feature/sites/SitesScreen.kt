@@ -309,7 +309,7 @@ private fun SitesHeader(
             .fillMaxWidth()
             .glass(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp), outlined = false)
             .statusBarsPadding()
-            .padding(start = Spacing.sm, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.sm),
+            .padding(start = Spacing.screenGutter, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.weight(1f)) {

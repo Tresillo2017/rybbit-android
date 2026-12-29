@@ -97,7 +97,10 @@ private fun UserListControls(
     onIdentifiedOnlyChanged: (Boolean) -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screenGutter),
+        // The top inset makes up the list's Spacing.sm to the Spacing.md the other tabs start at.
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Spacing.screenGutter, end = Spacing.screenGutter, top = Spacing.xs),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         OutlinedTextField(

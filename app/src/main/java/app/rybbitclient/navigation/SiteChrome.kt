@@ -131,8 +131,11 @@ fun SiteChrome(
                 Box(
                     modifier = Modifier
                         .navigationBarsPadding()
-                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-                        .glass(DOCK_SHAPE),
+                        .padding(start = Spacing.screenGutter, end = Spacing.screenGutter, bottom = Spacing.md)
+                        .glass(DOCK_SHAPE)
+                        // Keeps the selected pill and labels off the edges, and the end items off the round corners.
+                        // Narrow horizontally: every dp here comes out of the five labels' width.
+                        .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
                 ) {
                     ShortNavigationBar(containerColor = Color.Transparent, windowInsets = WindowInsets(0, 0, 0, 0)) {
                         SiteTab.entries.forEach { tab ->
@@ -140,7 +143,7 @@ fun SiteChrome(
                                 selected = tab == selected,
                                 onClick = { onTabClick(tab) },
                                 icon = { Icon(tab.icon, contentDescription = null) },
-                                label = { Text(tab.label) },
+                                label = { Text(tab.label, maxLines = 1, softWrap = false) },
                             )
                         }
                     }
@@ -188,7 +191,8 @@ private fun TitleRow(
     val haptics = rememberHaptics()
     var menuOpen by remember { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xs),
+        // No start inset: the back button's own 12dp puts the arrow on the screen gutter.
+        modifier = Modifier.fillMaxWidth().padding(end = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = {
