@@ -1,5 +1,6 @@
 package app.rybbitclient.feature.sessions
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,10 +67,14 @@ fun <T : Any> PagedListBody(
         onRefresh = onRefresh,
         modifier = modifier.fillMaxSize(),
     ) {
+        val chrome = LocalChromePadding.current
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = LocalChromePadding.current,
+            contentPadding = PaddingValues(
+                top = chrome.calculateTopPadding() + Spacing.sm,
+                bottom = chrome.calculateBottomPadding() + Spacing.sm,
+            ),
         ) {
             leading()
             pagedItems(state, empty, itemKey, onRefresh, onLoadMore, row)
@@ -123,7 +128,7 @@ private fun RefreshFailureNote(error: ApiException) {
         text = error.toErrorCopy().message,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.fillMaxWidth().padding(Spacing.md).semantics { contentDescription = error.toErrorCopy().message },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screenGutter, vertical = Spacing.md).semantics { contentDescription = error.toErrorCopy().message },
     )
 }
 
@@ -135,7 +140,7 @@ private fun <T : Any> PagedUiState.Content<T>.canLoadMore(): Boolean =
 internal fun PagingFooter(error: ApiException?, onRetry: () -> Unit) {
     if (error == null) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(Spacing.md).semantics { contentDescription = LOAD_MORE_DESCRIPTION },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screenGutter, vertical = Spacing.md).semantics { contentDescription = LOAD_MORE_DESCRIPTION },
             horizontalArrangement = Arrangement.Center,
         ) {
             CircularProgressIndicator(modifier = Modifier.size(FOOTER_SPINNER_SIZE))
@@ -143,7 +148,7 @@ internal fun PagingFooter(error: ApiException?, onRetry: () -> Unit) {
         return
     }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screenGutter, vertical = Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(text = LOAD_MORE_ERROR_TITLE, style = MaterialTheme.typography.bodyMedium)

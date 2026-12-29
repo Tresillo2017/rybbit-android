@@ -121,7 +121,11 @@ private fun GoalsList(
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),
     ) {
-        LazyColumn(state = listState, contentPadding = PaddingValues(bottom = Spacing.xl)) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
             if (content.goals.isEmpty()) {
                 item { EmptyView(title = EMPTY_GOALS_TITLE, message = EMPTY_GOALS_MESSAGE) }
             }
@@ -129,7 +133,7 @@ private fun GoalsList(
                 GoalCard(
                     goal = goal,
                     onClick = { onOpenGoal(goal) },
-                    modifier = Modifier.padding(horizontal = Spacing.screenGutter, vertical = Spacing.xs),
+                    modifier = Modifier.padding(horizontal = Spacing.screenGutter),
                 )
             }
             item(key = "footer") {

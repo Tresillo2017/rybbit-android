@@ -1,6 +1,7 @@
 package app.rybbitclient.core.ui.components
 
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -18,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.rybbitclient.core.ui.haptics.rememberHaptics
+import app.rybbitclient.core.ui.theme.Spacing
 
 /** Scroll behaviour shared by every collapsing bar: large title that folds away as content scrolls. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,10 +53,14 @@ fun ExpressiveBackTopBar(
             )
         },
         navigationIcon = {
-            IconButton(onClick = {
-                haptics.click()
-                onBack()
-            }) {
+            // The bar insets the button 4dp past the gutter; pull the arrow back onto it.
+            IconButton(
+                onClick = {
+                    haptics.click()
+                    onBack()
+                },
+                modifier = Modifier.offset(x = -Spacing.xs),
+            ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
         },

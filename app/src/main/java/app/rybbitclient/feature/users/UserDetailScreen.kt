@@ -89,7 +89,12 @@ fun UserDetailScreen(
                         UserProfileCard(
                             profile = profile.profile,
                             zone = ZoneId.systemDefault(),
-                            modifier = Modifier.padding(horizontal = Spacing.screenGutter, vertical = Spacing.sm),
+                            // No top padding: the list already starts Spacing.sm below the bar.
+                            modifier = Modifier.padding(
+                                start = Spacing.screenGutter,
+                                end = Spacing.screenGutter,
+                                bottom = Spacing.sm,
+                            ),
                         )
                     }
                     item(key = SESSIONS_TITLE_KEY) {

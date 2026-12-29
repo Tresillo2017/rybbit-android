@@ -139,7 +139,8 @@ fun UpdateCardHost(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(12.dp)
+                // Same bottom margin as the dock, so the card covers it completely.
+                .padding(start = Spacing.screenGutter, end = Spacing.screenGutter, bottom = Spacing.md)
                 .widthIn(max = 560.dp),
             enter = if (animate) expandVertically(expandFrom = Alignment.Top) + fadeIn() else EnterTransition.None,
             exit = if (animate) shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut() else ExitTransition.None,

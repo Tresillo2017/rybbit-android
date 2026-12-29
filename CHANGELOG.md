@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- Consistent screen margins: the bottom bar, headers, lists and update card share one 16dp gutter, and the
+  bottom bar has more room around its icons and labels.
+
 ## [0.3.0] - 2026-12-29
 
 If you have 0.2.1 or older, download and install this release by hand once. Later releases can be installed
